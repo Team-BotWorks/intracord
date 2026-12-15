@@ -30,3 +30,5 @@ from .radio import *
 from .checkbox import *
 from .overflow_menu import *
 from .color_picker import *
+from .collapsible import *
+from .collapsible_item import *

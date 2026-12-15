@@ -30,7 +30,7 @@ from typing_extensions import NotRequired
 from .emoji import PartialEmoji
 from .channel import ChannelType
 
-ComponentType = Literal[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 18, 19, 21, 22, 23, 25, 26, 28]
+ComponentType = Literal[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 18, 19, 21, 22, 23, 24, 25, 26, 28]
 ButtonStyle = Literal[1, 2, 3, 4, 5, 6]
 TextStyle = Literal[1, 2]
 DefaultValueType = Literal['user', 'role', 'channel']
@@ -264,6 +264,17 @@ class ColorPickerComponent(ComponentBase):
     required: NotRequired[bool]
     default: NotRequired[int]
 
+class CollapsibleComponent(ComponentBase):
+    type: Literal[24]
+    items: List[CollapsibleItem]
+
+
+class CollapsibleItem(TypedDict):
+    label: str
+    description: NotRequired[str]
+    expanded: NotRequired[bool]
+    components: List[CollapsibleChildComponent]
+
 
 ActionRowChildComponent = Union[ButtonComponent, SelectMenu, TextInput, OverflowMenuComponent]
 ContainerChildComponent = Union[
@@ -274,6 +285,7 @@ ContainerChildComponent = Union[
     SectionComponent,
     SeparatorComponent,
     ThumbnailComponent,
+    CollapsibleComponent,
 ]
 LabelChildComponent = Union[
     TextInput,
@@ -287,6 +299,14 @@ LabelChildComponent = Union[
 OverflowMenuGroupChildComponent = Union[OverflowMenuActionItem]
 SectionAccessory = Union[ButtonComponent, ThumbnailComponent, OverflowMenuComponent]
 SectionChildComponent = TextComponent
+CollapsibleChildComponent = Union[
+    ActionRow,
+    SectionComponent,
+    TextComponent,
+    MediaGalleryComponent,
+    FileComponent,
+    SeparatorComponent,
+]
 Component = Union[
     ActionRowChildComponent,
     LabelComponent,
