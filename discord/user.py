@@ -51,18 +51,18 @@ if TYPE_CHECKING:
         AvatarDecorationData,
         PrimaryGuild as PrimaryGuildPayload,
         UserCollectibles as UserCollectiblesPayload,
-        DisplayNameStyle as DisplayNameStylePayload,
+        DisplayNameStyles as DisplayNameStylesPayload,
     )
 
 
 __all__ = (
     'User',
     'ClientUser',
-    'DisplayNameStyle',
+    'DisplayNameStyles',
 )
 
 
-class DisplayNameStyle:
+class DisplayNameStyles:
     """Represents a user's display name style.
 
     Attributes
@@ -75,13 +75,13 @@ class DisplayNameStyle:
         The colors used in the effect. Max of 5.
     """
 
-    def __init__(self, *, data: DisplayNameStylePayload) -> None:
+    def __init__(self, *, data: DisplayNameStylesPayload) -> None:
         self.font: DisplayNameFont = try_enum(DisplayNameFont, data['font_id'])
         self.effect: DisplayNameEffect = try_enum(DisplayNameEffect, data['effect_id'])
         self.colors: List[discord.Colour] = [discord.Colour(color) for color in data.get('colors', [])]
 
     def __repr__(self) -> str:
-        return f'<DisplayNameStyle font={self.font} effect={self.effect} colors={self.colors}>'
+        return f'<DisplayNameStyles font={self.font} effect={self.effect} colors={self.colors}>'
 
 
 class _UserTag:
@@ -105,7 +105,7 @@ class BaseUser(_UserTag):
         '_avatar_decoration_data',
         '_primary_guild',
         '_collectibles',
-        '_display_name_style',
+        '_display_name_styles',
     )
 
     if TYPE_CHECKING:
@@ -123,7 +123,7 @@ class BaseUser(_UserTag):
         _avatar_decoration_data: Optional[AvatarDecorationData]
         _primary_guild: Optional[PrimaryGuildPayload]
         _collectibles: Optional[UserCollectiblesPayload]
-        _display_name_style: Optional[DisplayNameStylePayload]
+        _display_name_styles: Optional[DisplayNameStylesPayload]
 
     def __init__(self, *, state: ConnectionState, data: Union[UserPayload, PartialUserPayload]) -> None:
         self._state = state
@@ -163,7 +163,7 @@ class BaseUser(_UserTag):
         self._avatar_decoration_data = data.get('avatar_decoration_data')
         self._primary_guild = data.get('primary_guild', None)
         self._collectibles = data.get('collectibles', None)
-        self._display_name_style = data.get('display_name_styles', None) or None
+        self._display_name_styles = data.get('display_name_styless', None) or None
 
     @classmethod
     def _copy(cls, user: Self) -> Self:
@@ -182,7 +182,7 @@ class BaseUser(_UserTag):
         self._avatar_decoration_data = user._avatar_decoration_data
         self._primary_guild = user._primary_guild
         self._collectibles = user._collectibles
-        self._display_name_style = user._display_name_style
+        self._display_name_styles = user._display_name_styles
 
         return self
 
@@ -369,14 +369,14 @@ class BaseUser(_UserTag):
         return [Collectible(state=self._state, type=key, data=value) for key, value in self._collectibles.items() if value]  # type: ignore
 
     @property
-    def display_name_style(self) -> Optional[DisplayNameStyle]:
-        """Optional[:class:`DisplayNameStyle`]: Returns the user's display name style.
+    def display_name_styles(self) -> Optional[DisplayNameStyles]:
+        """Optional[:class:`DisplayNameStyles`]: Returns the user's display name style.
 
         .. versionadded:: 2.8
         """
-        if self._display_name_style is None:
+        if self._display_name_styles is None:
             return None
-        return DisplayNameStyle(data=self._display_name_style)
+        return DisplayNameStyles(data=self._display_name_styles)
 
     def mentioned_in(self, message: Message) -> bool:
         """Checks if the user is mentioned in the specified message.

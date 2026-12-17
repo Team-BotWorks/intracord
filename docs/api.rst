@@ -5952,12 +5952,12 @@ Collectible
 .. autoclass:: Collectible()
     :members:
 
-DisplayNameStyle
+DisplayNameStyles
 ~~~~~~~~~~~~~~~~~
 
-.. attributetable:: DisplayNameStyle
+.. attributetable:: DisplayNameStyles
 
-.. autoclass:: DisplayNameStyle()
+.. autoclass:: DisplayNameStyles()
     :members:
 
 CallMessage

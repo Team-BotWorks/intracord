@@ -72,7 +72,7 @@ class PartialUser(TypedDict):
     collectibles: NotRequired[UserCollectibles]
 
 
-class DisplayNameStyle(TypedDict):
+class DisplayNameStyles(TypedDict):
     font_id: DisplayNameFont
     effect_id: DisplayNameEffect
     colors: List[int]
@@ -88,4 +88,4 @@ class User(PartialUser, total=False):
     flags: int
     premium_type: PremiumType
     public_flags: int
-    display_name_styles: DisplayNameStyle
+    display_name_styles: DisplayNameStyles

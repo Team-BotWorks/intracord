@@ -42,7 +42,7 @@ from .colour import Colour
 from .object import Object
 from .flags import MemberFlags
 from .presences import ClientStatus
-from .user import DisplayNameStyle
+from .user import DisplayNameStyles
 
 __all__ = (
     'VoiceState',
@@ -65,7 +65,7 @@ if TYPE_CHECKING:
         UserWithMember as UserWithMemberPayload,
     )
     from .types.gateway import GuildMemberUpdateEvent
-    from .types.user import User as UserPayload, AvatarDecorationData, DisplayNameStyle as DisplayNameStylePayload
+    from .types.user import User as UserPayload, AvatarDecorationData, DisplayNameStyles as DisplayNameStylesPayload
     from .abc import Snowflake
     from .state import ConnectionState
     from .message import Message
@@ -290,7 +290,7 @@ class Member(discord.abc.Messageable, _UserTag):
         '_banner',
         '_flags',
         '_avatar_decoration_data',
-        '_display_name_style',
+        '_display_name_styles',
     )
 
     if TYPE_CHECKING:
@@ -331,7 +331,7 @@ class Member(discord.abc.Messageable, _UserTag):
         self._permissions: Optional[int]
         self._flags: int = data['flags']
         self._avatar_decoration_data: Optional[AvatarDecorationData] = data.get('avatar_decoration_data')
-        self._display_name_style: Optional[DisplayNameStylePayload] = data.get('display_name_style')
+        self._display_name_styles: Optional[DisplayNameStylesPayload] = data.get('display_name_styles')
         try:
             self._permissions = int(data['permissions'])  # pyright: ignore[reportTypedDictNotRequiredAccess]
         except KeyError:
@@ -411,7 +411,7 @@ class Member(discord.abc.Messageable, _UserTag):
         self._avatar = member._avatar
         self._banner = member._banner
         self._avatar_decoration_data = member._avatar_decoration_data
-        self._display_name_style = member._display_name_style
+        self._display_name_styles = member._display_name_styles
 
         # Reference will not be copied unless necessary by PRESENCE_UPDATE
         # See below
@@ -442,7 +442,7 @@ class Member(discord.abc.Messageable, _UserTag):
         self._banner = data.get('banner')
         self._flags = data.get('flags', 0)
         self._avatar_decoration_data = data.get('avatar_decoration_data')
-        self._display_name_style = data.get('display_name_style')
+        self._display_name_styles = data.get('display_name_styles')
 
     def _presence_update(self, raw: RawPresenceUpdateEvent, user: UserPayload) -> Optional[Tuple[User, User]]:
         self.activities = raw.activities
@@ -461,12 +461,12 @@ class Member(discord.abc.Messageable, _UserTag):
             u._public_flags,
             u._avatar_decoration_data['sku_id'] if u._avatar_decoration_data is not None else None,
             u._primary_guild,
-            u._display_name_style,
+            u._display_name_styles,
         )
 
         decoration_payload = user.get('avatar_decoration_data')
         primary_guild_payload = user.get('primary_guild', None)
-        display_name_style_payload = user.get('display_name_style', None)
+        display_name_styles_payload = user.get('display_name_styles', None)
         # These keys seem to always be available
         modified = (
             user['username'],
@@ -476,7 +476,7 @@ class Member(discord.abc.Messageable, _UserTag):
             user.get('public_flags', 0),
             decoration_payload['sku_id'] if decoration_payload is not None else None,
             primary_guild_payload,
-            display_name_style_payload,
+            display_name_styles_payload,
         )
         if original != modified:
             to_return = User._copy(self._user)
@@ -488,7 +488,7 @@ class Member(discord.abc.Messageable, _UserTag):
                 u._public_flags,
                 u._avatar_decoration_data,
                 u._primary_guild,
-                u._display_name_style,
+                u._display_name_styles,
             ) = (
                 user['username'],
                 user['discriminator'],
@@ -497,7 +497,7 @@ class Member(discord.abc.Messageable, _UserTag):
                 user.get('public_flags', 0),
                 decoration_payload,
                 primary_guild_payload,
-                display_name_style_payload,
+                display_name_styles_payload,
             )
             # Signal to dispatch on_user_update
             return to_return, u
@@ -670,33 +670,33 @@ class Member(discord.abc.Messageable, _UserTag):
         return Asset._from_guild_banner(self._state, self.guild.id, self.id, self._banner)
 
     @property
-    def display_name_style(self) -> Optional[DisplayNameStyle]:
-        """Optional[:class:`DisplayNameStyle`]: Returns the member's guild display name style if they have one,
+    def display_name_styles(self) -> Optional[DisplayNameStyles]:
+        """Optional[:class:`DisplayNameStyles`]: Returns the member's guild display name style if they have one,
         otherwise their global display name style if they have one, otherwise ``None``.
 
         .. versionadded:: 2.8
         """
-        return self.guild_display_name_style or self.global_display_name_style
+        return self.guild_display_name_styles or self.global_display_name_styles
 
     @property
-    def guild_display_name_style(self) -> Optional[DisplayNameStyle]:
-        """Optional[:class:`DisplayNameStyle`]: Returns the member's guild specific display name style.
+    def guild_display_name_styles(self) -> Optional[DisplayNameStyles]:
+        """Optional[:class:`DisplayNameStyles`]: Returns the member's guild specific display name style.
         if the member has no guild display name style set then ``None`` is returned.
 
         .. versionadded:: 2.8
         """
-        if self._display_name_style is None:
+        if self._display_name_styles is None:
             return None
-        return DisplayNameStyle(data=self._display_name_style)
+        return DisplayNameStyles(data=self._display_name_styles)
 
     @property
-    def global_display_name_style(self) -> Optional[DisplayNameStyle]:
-        """Optional[:class:`DisplayNameStyle`]: Returns the user's global display name style.
+    def global_display_name_styles(self) -> Optional[DisplayNameStyles]:
+        """Optional[:class:`DisplayNameStyles`]: Returns the user's global display name style.
         if the user has no global display name style set then ``None`` is returned.
 
         .. versionadded:: 2.8
         """
-        return self._user.display_name_style
+        return self._user.display_name_styles
 
     @property
     def activity(self) -> Optional[ActivityTypes]:
