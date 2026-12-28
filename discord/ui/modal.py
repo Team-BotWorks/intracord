@@ -28,8 +28,9 @@ import asyncio
 import logging
 import os
 from copy import deepcopy
-from typing import TYPE_CHECKING, Any, Dict, Optional, Sequence, ClassVar, List
+from typing import TYPE_CHECKING, Any, Dict, Optional, Sequence, ClassVar, List, Generic
 
+from .item import InteractionT
 from ..utils import MISSING, find
 from .item import Item
 from .view import BaseView
@@ -38,9 +39,8 @@ from .text_input import TextInput
 from ..interactions import Namespace
 
 if TYPE_CHECKING:
-    from typing_extensions import Self, Generic
+    from typing_extensions import Self
 
-    from .item import InteractionT
     from ..types.interactions import (
         ModalSubmitComponentInteractionData as ModalSubmitComponentInteractionDataPayload,
         ResolvedData as ResolvedDataPayload,

@@ -365,7 +365,7 @@ def replace_parameters(
     return list(params.values())
 
 
-class HybridAppCommand(discord.app_commands.Command[CogT, P, T]):
+class HybridAppCommand(discord.app_commands.Command[CogT, P, T, Any]):
     __commands_is_hybrid_app_command__: ClassVar[bool] = True
 
     def __init__(

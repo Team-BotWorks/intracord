@@ -45,7 +45,7 @@ from .utils import MISSING
 
 from .enums import Status
 
-from typing import TYPE_CHECKING, Any, Callable, Generic, Tuple, Type, Optional, List, Dict
+from typing import TYPE_CHECKING, Any, Callable, Generic, Tuple, Type, Optional, List, Dict, TypeVar
 
 if TYPE_CHECKING:
     from typing_extensions import Unpack
@@ -59,6 +59,8 @@ if TYPE_CHECKING:
     class _AutoShardedClientOptions(_ClientOptions, total=False):
         shard_ids: List[int]
         shard_connect_timeout: Optional[float]
+else:
+    InteractionT = TypeVar('InteractionT')
 
 
 __all__ = (

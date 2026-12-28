@@ -43,7 +43,7 @@ import copy
 import os
 from typing_extensions import TypeAliasType
 
-from .item import InteractionT, Item, ContainedItemCallbackType as ItemCallbackType, _ItemCallback
+from .item import Item, ContainedItemCallbackType as ItemCallbackType, _ItemCallback
 from ..enums import ChannelType, ComponentType, SelectDefaultValueType
 from ..partial_emoji import PartialEmoji
 from ..emoji import Emoji
@@ -103,19 +103,28 @@ if TYPE_CHECKING:
         Thread,
     ]
 
-S = TypeVar('S', bound='Union[BaseView, ActionRow]', covariant=True)
-V = TypeVar('V', bound='BaseView', covariant=True)
+S = TypeVar('S', bound='Union[BaseView[Any], ActionRow[Any, Any]]', covariant=True)
+V = TypeVar('V', bound='BaseView[Any]', covariant=True)
 BaseSelectT = TypeVar('BaseSelectT', bound='BaseSelect[Any]')
 SelectT = TypeVar('SelectT', bound='Select[Any]')
 UserSelectT = TypeVar('UserSelectT', bound='UserSelect[Any]')
 RoleSelectT = TypeVar('RoleSelectT', bound='RoleSelect[Any]')
 ChannelSelectT = TypeVar('ChannelSelectT', bound='ChannelSelect[Any]')
 MentionableSelectT = TypeVar('MentionableSelectT', bound='MentionableSelect[Any]')
-SelectCallbackDecorator = TypeAliasType(
-    'SelectCallbackDecorator',
-    Callable[[ItemCallbackType[S, BaseSelectT, InteractionT]], BaseSelectT],
-    type_params=(S, BaseSelectT, InteractionT),
-)
+
+if TYPE_CHECKING:
+    from typing_extensions import TypeAliasType
+    from .item import InteractionT
+
+    SelectCallbackDecorator = TypeAliasType(
+        'SelectCallbackDecorator',
+        Callable[[ItemCallbackType[S, BaseSelectT, InteractionT]], BaseSelectT],
+        type_params=(S, BaseSelectT, InteractionT),
+    )
+else:
+    InteractionT = TypeVar('InteractionT')
+    SelectCallbackDecorator = Callable[..., Any]
+
 DefaultSelectComponentTypes = Literal[
     ComponentType.user_select,
     ComponentType.role_select,

@@ -24,11 +24,13 @@ DEALINGS IN THE SOFTWARE.
 
 from __future__ import annotations
 
+from typing_extensions import TypeVar
 from typing import (
     Any,
     Callable,
     ClassVar,
     Dict,
+    Generic,
     Generator,
     Iterator,
     List,
@@ -81,7 +83,7 @@ __all__ = (
 
 
 if TYPE_CHECKING:
-    from typing_extensions import Self, TypeVar, Generic
+    from typing_extensions import Self
     import re
 
     from ..interactions import Interaction
@@ -103,6 +105,8 @@ if TYPE_CHECKING:
         bound='Interaction[Client[Interaction]]',
         default='Interaction[Client[Interaction]]',
     )
+else:
+    InteractionT = TypeVar('InteractionT')
 
 
 _log = logging.getLogger(__name__)

@@ -29,7 +29,7 @@ from typing import Any, Callable, Literal, Optional, TYPE_CHECKING, Tuple, TypeV
 import os
 
 
-from .item import InteractionT, Item, ContainedItemCallbackType as ItemCallbackType, _ItemCallback
+from .item import InteractionT, Item, ContainedItemCallbackType as ItemCallbackType, _ItemCallback, V
 from ..enums import ButtonStyle, ComponentType
 from ..partial_emoji import PartialEmoji, _EmojiTag
 from ..components import Button as ButtonComponent
@@ -42,8 +42,6 @@ __all__ = (
 
 if TYPE_CHECKING:
     from typing_extensions import Self
-
-    from .item import V
     from .view import LayoutView
     from .action_row import ActionRow
     from .container import Container

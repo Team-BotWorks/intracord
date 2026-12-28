@@ -28,6 +28,7 @@ import copy
 from typing import (
     TYPE_CHECKING,
     Any,
+    Generic,
     Callable,
     ClassVar,
     Dict,
@@ -51,7 +52,7 @@ from ..partial_emoji import PartialEmoji
 from ..utils import MISSING, get as _utils_get
 
 if TYPE_CHECKING:
-    from typing_extensions import Self, Generic
+    from typing_extensions import Self
 
     from .view import LayoutView
     from .select import (

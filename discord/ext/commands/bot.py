@@ -95,6 +95,8 @@ if TYPE_CHECKING:
         case_insensitive: bool
 
     class _AutoShardedBotOptions(_AutoShardedClientOptions, _BotOptions): ...
+else:
+    InteractionT = TypeVar('InteractionT')
 
 
 __all__ = (
