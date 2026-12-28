@@ -38,7 +38,7 @@ __all__ = (
 
 I = TypeVar('I', bound='Item[Any]')
 ContainerType = Union['BaseView[Any]', 'ActionRow[Any, Any]', 'Container', 'OverflowMenu', 'OverflowMenuGroup']
-V = TypeVar('V', bound=ContainerType, covariant=True)
+V = TypeVar('V', bound='BaseView[Any]', covariant=True)
 C = TypeVar('C', bound=ContainerType, covariant=True)
 
 if TYPE_CHECKING:
