@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import logging
 from typing import Any, Dict, Optional, Generic, TYPE_CHECKING, Sequence, Tuple, Union, List, overload
+from typing_extensions import TypeVar
 import asyncio
 import datetime
 
@@ -103,6 +104,7 @@ if TYPE_CHECKING:
 
 MISSING: Any = utils.MISSING
 
+InteractionT = TypeVar("InteractionT", bound="Interaction", default="Interaction", covariant=True)
 
 class Interaction(Generic[ClientT]):
     """Represents a Discord interaction.
@@ -162,40 +164,10 @@ class Interaction(Generic[ClientT]):
         .. versionadded:: 2.6
     """
 
-    __slots__: Tuple[str, ...] = (
-        'id',
-        'type',
-        'guild_id',
-        'data',
-        'application_id',
-        'message',
-        'user',
-        'token',
-        'version',
-        'locale',
-        'guild_locale',
-        'extras',
-        'command_failed',
-        'entitlement_sku_ids',
-        'entitlements',
-        'context',
-        'filesize_limit',
-        '_integration_owners',
-        '_permissions',
-        '_app_permissions',
-        '_state',
-        '_client',
-        '_session',
-        '_baton',
-        '_original_response',
-        '_cs_response',
-        '_cs_followup',
-        'channel',
-        '_cs_namespace',
-        '_cs_command',
-        '_cs_command_id',
-        '_cs_custom_id',
-    )
+    if TYPE_CHECKING:
+        _cs_command: Optional[Union[Command[Any, ..., Any, Any], ContextMenu[Any]]]
+        _cs_namespace: Optional[Namespace]
+
 
     def __init__(self, *, data: InteractionPayload, state: ConnectionState[ClientT]):
         self._state: ConnectionState[ClientT] = state

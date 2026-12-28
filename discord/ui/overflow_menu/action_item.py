@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import copy
 import os
-from typing import TYPE_CHECKING, Callable, Literal, Optional, TypeVar, Union
+from typing import TYPE_CHECKING, Any, Callable, Literal, Optional, TypeVar, Union
 
 from ...components import OverflowMenuActionItemComponent
 from ...emoji import Emoji, PartialEmoji
@@ -41,13 +41,16 @@ if TYPE_CHECKING:
     from ...types.components import OverflowMenuActionItem as OverflowMenuActionItemPayload
     from ..action_row import ActionRow
     from ..container import Container
+    from ..item import InteractionT
     from ..view import LayoutView
     from .group import OverflowMenuGroup
     from .menu import OverflowMenu
+else:
+    InteractionT = TypeVar('InteractionT')
 
 
-S = TypeVar('S', bound='Union[ActionRow, Container, LayoutView, OverflowMenu, OverflowMenuGroup]', covariant=True)
-V = TypeVar('V', bound='LayoutView', covariant=True)
+S = TypeVar('S', bound='Union[ActionRow[Any, Any], Container, LayoutView[Any], OverflowMenu, OverflowMenuGroup]', covariant=True)
+V = TypeVar('V', bound='LayoutView[Any]', covariant=True)
 
 
 __all__ = ('OverflowMenuActionItem', 'action_item')
@@ -305,7 +308,7 @@ def action_item(
     emoji: Optional[Union[str, Emoji, PartialEmoji]] = None,
     id: Optional[int] = None,
     description: Optional[str] = None,
-) -> Callable[[ContainedItemCallbackType[S, OverflowMenuActionItem[V]]], OverflowMenuActionItem[V]]:
+) -> Callable[[ContainedItemCallbackType[S, OverflowMenuActionItem[V], InteractionT]], OverflowMenuActionItem[V]]:
     """A decorator that attaches an action item to an overflow menu group.
 
     This is used in a :class:`discord.ui.OverflowMenuGroup` subclass.
@@ -346,8 +349,8 @@ def action_item(
     """
 
     def decorator(
-        func: ContainedItemCallbackType[S, OverflowMenuActionItem[V]],
-    ) -> ContainedItemCallbackType[S, OverflowMenuActionItem[V]]:
+        func: ContainedItemCallbackType[S, OverflowMenuActionItem[V], InteractionT],
+    ) -> ContainedItemCallbackType[S, OverflowMenuActionItem[V], InteractionT]:
         if not _iscoroutinefunction(func):
             raise TypeError('action item function must be a coroutine function')
 

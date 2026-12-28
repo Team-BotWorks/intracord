@@ -44,6 +44,7 @@ from typing import (
     overload,
 )
 from collections import Counter
+from typing_extensions import TypeVar
 
 
 from .namespace import Namespace, ResolveKey
@@ -71,11 +72,20 @@ if TYPE_CHECKING:
     from ..interactions import Interaction
     from ..abc import Snowflake
     from .commands import ContextMenuCallback, CommandCallback, P, T
+    from ..client import Client
+
+    InteractionT = TypeVar(
+        'InteractionT',
+        bound='Interaction[Client[Interaction]]',
+        default='Interaction[Client[Interaction]]',
+    )
 
     ErrorFunc = Callable[
-        [Interaction[ClientT], AppCommandError],
+        [InteractionT, AppCommandError],
         Coroutine[Any, Any, Any],
     ]
+else:
+    InteractionT = TypeVar('InteractionT')
 
 __all__ = ('CommandTree',)
 
@@ -108,7 +118,7 @@ def _retrieve_guild_ids(
     return {guild.id}
 
 
-class CommandTree(Generic[ClientT]):
+class CommandTree(Generic[ClientT, InteractionT]):
     """Represents a container that holds application command information.
 
     Parameters
@@ -749,7 +759,7 @@ class CommandTree(Generic[ClientT]):
 
     def _get_all_commands(
         self, *, guild: Optional[Snowflake] = None
-    ) -> List[Union[Command[Any, ..., Any], Group, ContextMenu]]:
+    ) -> List[Union[Command[Any, ..., Any, Any], Group[Any], ContextMenu]]:
         if guild is None:
             base: List[Union[Command[Any, ..., Any], Group, ContextMenu]] = list(self._global_commands.values())
             base.extend(cmd for ((_, g, _), cmd) in self._context_menus.items() if g is None)
@@ -792,7 +802,7 @@ class CommandTree(Generic[ClientT]):
             for key in remove:
                 del mapping[key]
 
-    async def on_error(self, interaction: Interaction[ClientT], error: AppCommandError, /) -> None:
+    async def on_error(self, interaction: InteractionT, error: AppCommandError, /) -> None:
         """|coro|
 
         A callback that is called when any command raises an :exc:`AppCommandError`.
@@ -820,7 +830,7 @@ class CommandTree(Generic[ClientT]):
         else:
             _log.error('Ignoring exception in command tree', exc_info=error)
 
-    def error(self, coro: ErrorFunc[ClientT]) -> ErrorFunc[ClientT]:
+    def error(self, coro: ErrorFunc[InteractionT]) -> ErrorFunc[InteractionT]:
         """A decorator that registers a coroutine as a local error handler.
 
         This must match the signature of the :meth:`on_error` callback.
@@ -1123,7 +1133,7 @@ class CommandTree(Generic[ClientT]):
 
         return [AppCommand(data=d, state=self._state) for d in data]
 
-    async def _dispatch_error(self, interaction: Interaction[ClientT], error: AppCommandError, /) -> None:
+    async def _dispatch_error(self, interaction: InteractionT, error: AppCommandError, /) -> None:
         command = interaction.command
         interaction.command_failed = True
         try:
@@ -1132,7 +1142,7 @@ class CommandTree(Generic[ClientT]):
         finally:
             await self.on_error(interaction, error)
 
-    def _from_interaction(self, interaction: Interaction[ClientT]) -> None:
+    def _from_interaction(self, interaction: InteractionT) -> None:
         async def wrapper():
             try:
                 await self._call(interaction)
@@ -1204,7 +1214,7 @@ class CommandTree(Generic[ClientT]):
         return (command, options)
 
     async def _call_context_menu(
-        self, interaction: Interaction[ClientT], data: ApplicationCommandInteractionData, type: int
+        self, interaction: InteractionT, data: ApplicationCommandInteractionData, type: int
     ) -> None:
         name = data['name']
         guild_id = _get_as_snowflake(data, 'guild_id')
@@ -1244,7 +1254,7 @@ class CommandTree(Generic[ClientT]):
         else:
             self.client.dispatch('app_command_completion', interaction, ctx_menu)
 
-    async def interaction_check(self, interaction: Interaction[ClientT], /) -> bool:
+    async def interaction_check(self, interaction: InteractionT, /) -> bool:
         """|coro|
 
         A global check to determine if an :class:`~discord.Interaction` should
@@ -1255,7 +1265,7 @@ class CommandTree(Generic[ClientT]):
         """
         return True
 
-    async def _call(self, interaction: Interaction[ClientT]) -> None:
+    async def _call(self, interaction: InteractionT) -> None:
         if not await self.interaction_check(interaction):
             interaction.command_failed = True
             return

@@ -35,6 +35,7 @@ from typing import (
     Coroutine,
     Dict,
     Generator,
+    Generic,
     List,
     Literal,
     Optional,
@@ -49,6 +50,7 @@ from typing import (
 
 import aiohttp
 
+from .interactions import Interaction, InteractionT
 from .sku import SKU, Entitlement
 from .user import User, ClientUser
 from .invite import Invite
@@ -92,7 +94,7 @@ if TYPE_CHECKING:
     from .ext.commands import AutoShardedBot, Bot, Context, CommandError
     from .guild import GuildChannel
     from .integrations import Integration
-    from .interactions import Interaction
+    from .interactions import Interaction, InteractionT
     from .member import Member, VoiceState
     from .message import Message
     from .raw_models import (
@@ -122,6 +124,7 @@ if TYPE_CHECKING:
     from .poll import PollAnswer
     from .subscription import Subscription
     from .flags import MemberCacheFlags
+    from .types.interactions import Interaction as InteractionData
 
     class _ClientOptions(TypedDict, total=False):
         max_messages: Optional[int]
@@ -154,6 +157,7 @@ __all__ = (
 T = TypeVar('T')
 Coro = Coroutine[Any, Any, T]
 CoroT = TypeVar('CoroT', bound=Callable[..., Coro[Any]])
+OtherInteractionT = TypeVar("OtherInteractionT", bound=Interaction)
 
 _log = logging.getLogger(__name__)
 
@@ -173,7 +177,7 @@ class _LoopSentinel:
 _loop: Any = _LoopSentinel()
 
 
-class Client:
+class Client(Generic[InteractionT]):
     r"""Represents a client connection that connects to Discord.
     This class is used to interact with the Discord WebSocket and API.
 
@@ -1212,6 +1216,25 @@ class Client:
         """
         for guild in self.guilds:
             yield from guild.members
+
+    @overload
+    def get_interaction(self, data: InteractionData) -> InteractionT: ...
+
+    @overload
+    def get_interaction(
+        self,
+        data: InteractionData,
+        *,
+        cls: type[OtherInteractionT],
+    ) -> OtherInteractionT: ...
+
+    def get_interaction(
+        self,
+        data: InteractionData,
+        *,
+        cls: type[Interaction] = Interaction,
+    ) -> Interaction:
+        return cls(data=data, state=self._connection)
 
     # listeners/waiters
 

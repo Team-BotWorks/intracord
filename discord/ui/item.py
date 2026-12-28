@@ -36,25 +36,42 @@ __all__ = (
 )
 # fmt: on
 
-if TYPE_CHECKING:
-    from typing_extensions import Self
+I = TypeVar('I', bound='Item[Any]')
+V = TypeVar('V', bound=ContainerType, covariant=True)
+ContainerType = Union['BaseView[Any]', 'ActionRow[Any, Any]', 'Container', 'OverflowMenu', 'OverflowMenuGroup']
+C = TypeVar('C', bound=ContainerType, covariant=True)
 
-    from ..enums import ComponentType
-    from .view import BaseView
+if TYPE_CHECKING:
+    from typing_extensions import Self, TypeAliasType, TypeVar
+    from ..client import Client
     from ..components import Component
+    from ..enums import ComponentType
+    from ..app_commands.namespace import ResolveKey
     from .action_row import ActionRow
     from .container import Container
     from .dynamic import DynamicItem
-    from ..app_commands.namespace import ResolveKey
-    from .overflow_menu.group import OverflowMenuGroup
-    from .overflow_menu.menu import OverflowMenu
+    from .overflow_menu import OverflowMenu, OverflowMenuGroup
+    from .view import BaseView
 
-I = TypeVar('I', bound='Item[Any]')
-V = TypeVar('V', bound='BaseView', covariant=True)
-ContainerType = Union['BaseView', 'ActionRow', 'Container', 'OverflowMenu', 'OverflowMenuGroup']
-C = TypeVar('C', bound=ContainerType, covariant=True)
-ItemCallbackType = Callable[[V, Interaction[Any], I], Coroutine[Any, Any, Any]]
-ContainedItemCallbackType = Callable[[C, Interaction[Any], I], Coroutine[Any, Any, Any]]
+    InteractionT = TypeVar(
+        'InteractionT',
+        bound='Interaction[Client[Interaction]]',
+        default='Interaction[Client[Interaction]]',
+    )
+    ItemCallbackType = TypeAliasType(
+        'ItemCallbackType',
+        Callable[[V, InteractionT, I], Coroutine[Any, Any, Any]],
+        type_params=(V, I, InteractionT),
+    )
+    ContainedItemCallbackType = TypeAliasType(
+        'ContainedItemCallbackType',
+        Callable[[C, InteractionT, I], Coroutine[Any, Any, Any]],
+        type_params=(C, I, InteractionT),
+    )
+else:
+    InteractionT = TypeVar('InteractionT')
+    ItemCallbackType = Callable[[V, Interaction[Any], I], Coroutine[Any, Any, Any]]
+    ContainedItemCallbackType = Callable[[C, Interaction[Any], I], Coroutine[Any, Any, Any]]
 
 
 class _ItemCallback:

@@ -70,7 +70,6 @@ from . import utils
 from .flags import ApplicationFlags, Intents, MemberCacheFlags
 from .invite import Invite
 from .integrations import _integration_factory
-from .interactions import Interaction
 from .ui.view import ViewStore, BaseView
 from .scheduled_event import ScheduledEvent
 from .stage_instance import StageInstance
@@ -256,7 +255,7 @@ class ConnectionState(Generic[ClientT]):
         self._activity: Optional[ActivityPayload] = activity
         self._status: Optional[str] = status
         self._intents: Intents = intents
-        self._command_tree: Optional[CommandTree] = None
+        self._command_tree: Optional[CommandTree[Any, Any]] = None
         self._translator: Optional[Translator] = None
 
         if not intents.members or cache_flags._empty:
@@ -812,7 +811,7 @@ class ConnectionState(Generic[ClientT]):
                     self.dispatch('reaction_clear_emoji', reaction)
 
     def parse_interaction_create(self, data: gw.InteractionCreateEvent) -> None:
-        interaction = Interaction(data=data, state=self)
+        interaction = self._get_client().get_interaction(data)
         if data['type'] in (2, 4) and self._command_tree:  # application command and auto complete
             self._command_tree._from_interaction(interaction)
         elif data['type'] == 3:  # interaction component
