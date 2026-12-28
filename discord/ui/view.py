@@ -102,8 +102,8 @@ if TYPE_CHECKING:
 
     InteractionT = TypeVar(
         'InteractionT',
-        bound='Interaction[Client[Interaction]]',
-        default='Interaction[Client[Interaction]]',
+        bound='Interaction[Client[Any]]',
+        default='Interaction[Client[Any]]',
     )
 else:
     InteractionT = TypeVar('InteractionT')
