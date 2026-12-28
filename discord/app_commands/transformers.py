@@ -44,6 +44,7 @@ from typing import (
     Type,
     TypeVar,
     Union,
+    get_args,
 )
 
 from .errors import AppCommandError, TransformerError
@@ -821,11 +822,11 @@ def get_supported_annotation(
     # Check if there's an origin
     origin = getattr(annotation, '__origin__', None)
     if origin is Literal:
-        args = annotation.__args__
+        args = get_args(annotation)
         return (LiteralTransformer(args), MISSING, True)
 
     if origin is Choice:
-        arg = annotation.__args__[0]
+        arg = get_args(annotation)[0]
         return (ChoiceTransformer(arg), MISSING, True)
 
     if origin is not Union:
@@ -833,7 +834,7 @@ def get_supported_annotation(
         raise TypeError(f'unsupported type annotation {annotation!r}')
 
     default = MISSING
-    args = annotation.__args__
+    args = get_args(annotation)
     if args[-1] is _none:
         if len(args) == 2:
             underlying = args[0]

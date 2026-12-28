@@ -40,13 +40,15 @@ if TYPE_CHECKING:
     from ..action_row import ActionRow
     from ..container import Container
     from ..dynamic import DynamicItem
-    from ..item import ContainedItemCallbackType
+    from ..item import ContainedItemCallbackType, InteractionT
     from ..view import LayoutView
     from .menu import OverflowMenu
+else:
+    InteractionT = TypeVar('InteractionT')
 
 
-S = TypeVar('S', bound='Union[ActionRow, Container, LayoutView, OverflowMenu, OverflowMenuGroup]', covariant=True)
-V = TypeVar('V', bound='LayoutView', covariant=True)
+S = TypeVar('S', bound='Union[ActionRow[Any, Any], Container, LayoutView[Any], OverflowMenu, OverflowMenuGroup]', covariant=True)
+V = TypeVar('V', bound='LayoutView[Any]', covariant=True)
 
 __all__ = ('OverflowMenuGroup',)
 
@@ -289,7 +291,7 @@ class OverflowMenuGroup(Item[V]):
         emoji: Optional[Union[str, Emoji, PartialEmoji]] = None,
         id: Optional[int] = None,
         description: Optional[str] = None,
-    ) -> Callable[[ContainedItemCallbackType[S, OverflowMenuActionItem[V]]], OverflowMenuActionItem[V]]:
+    ) -> Callable[[ContainedItemCallbackType[S, OverflowMenuActionItem[V], InteractionT]], OverflowMenuActionItem[V]]:
         """A decorator that attaches an action item to this group.
 
         This is used in a :class:`discord.ui.OverflowMenu` subclass that has this
@@ -331,8 +333,8 @@ class OverflowMenuGroup(Item[V]):
         """
 
         def decorator(
-            func: ContainedItemCallbackType[S, OverflowMenuActionItem[V]],
-        ) -> ContainedItemCallbackType[S, OverflowMenuActionItem[V]]:
+            func: ContainedItemCallbackType[S, OverflowMenuActionItem[V], InteractionT],
+        ) -> ContainedItemCallbackType[S, OverflowMenuActionItem[V], InteractionT]:
             ret = _action_item(
                 label=label,
                 custom_id=custom_id,

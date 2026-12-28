@@ -35,6 +35,7 @@ import types
 from typing import (
     Any,
     Callable,
+    Generic,
     Mapping,
     List,
     Dict,
@@ -68,7 +69,7 @@ if TYPE_CHECKING:
     import importlib.machinery
 
     from discord.message import Message
-    from discord.interactions import Interaction
+    from discord.interactions import Interaction, InteractionT
     from discord.abc import User, Snowflake
     from ._types import (
         _Bot,
@@ -94,6 +95,8 @@ if TYPE_CHECKING:
         case_insensitive: bool
 
     class _AutoShardedBotOptions(_AutoShardedClientOptions, _BotOptions): ...
+else:
+    InteractionT = TypeVar('InteractionT')
 
 
 __all__ = (
@@ -168,13 +171,13 @@ class _DefaultRepr:
 _default: Any = _DefaultRepr()
 
 
-class BotBase(GroupMixin[None]):
+class BotBase(GroupMixin[None], Generic[InteractionT]):
     def __init__(
         self,
         command_prefix: PrefixType[BotT],
         *,
         help_command: Optional[HelpCommand] = _default,
-        tree_cls: Type[app_commands.CommandTree[Any]] = app_commands.CommandTree,
+        tree_cls: Type[app_commands.CommandTree[Any, InteractionT]] = app_commands.CommandTree,
         description: Optional[str] = None,
         allowed_contexts: app_commands.AppCommandContext = MISSING,
         allowed_installs: app_commands.AppInstallationType = MISSING,
@@ -185,7 +188,7 @@ class BotBase(GroupMixin[None]):
         self.command_prefix: PrefixType[BotT] = command_prefix  # type: ignore
         self.extra_events: Dict[str, List[CoroFunc]] = {}
         # Self doesn't have the ClientT bound, but since this is a mixin it technically does
-        self.__tree: app_commands.CommandTree[Self] = tree_cls(self)  # type: ignore
+        self.__tree: app_commands.CommandTree[Self, InteractionT] = tree_cls(self)  # type: ignore
         if allowed_contexts is not MISSING:
             self.__tree.allowed_contexts = allowed_contexts
         if allowed_installs is not MISSING:
@@ -1184,7 +1187,7 @@ class BotBase(GroupMixin[None]):
     # However, since the only classes that can use this are subclasses of Client
     # anyway, then this is sound.
     @property
-    def tree(self) -> app_commands.CommandTree[Self]:  # type: ignore
+    def tree(self) -> app_commands.CommandTree[Self, InteractionT]:  # type: ignore
         """:class:`~discord.app_commands.CommandTree`: The command tree responsible for handling the application commands
         in this bot.
 
@@ -1219,7 +1222,7 @@ class BotBase(GroupMixin[None]):
 
         if callable(prefix):
             # self will be a Bot or AutoShardedBot
-            ret = await discord.utils.maybe_coroutine(prefix, self, message)  # type: ignore
+            ret = await discord.utils.maybe_coroutine(prefix, self, message)
 
         if not isinstance(ret, str):
             try:
@@ -1420,7 +1423,7 @@ class BotBase(GroupMixin[None]):
         await self.process_commands(message)
 
 
-class Bot(BotBase, discord.Client):
+class Bot(BotBase[InteractionT], discord.Client[InteractionT], Generic[InteractionT]):
     """Represents a Discord bot.
 
     This class is a subclass of :class:`discord.Client` and as a result
@@ -1523,7 +1526,7 @@ class Bot(BotBase, discord.Client):
     pass
 
 
-class AutoShardedBot(BotBase, discord.AutoShardedClient):
+class AutoShardedBot(BotBase[InteractionT], discord.AutoShardedClient[InteractionT], Generic[InteractionT]):
     """This is similar to :class:`.Bot` except that it is inherited from
     :class:`discord.AutoShardedClient` instead.
 
@@ -1543,7 +1546,7 @@ class AutoShardedBot(BotBase, discord.AutoShardedClient):
             command_prefix: PrefixType[BotT],
             *,
             help_command: Optional[HelpCommand] = _default,
-            tree_cls: Type[app_commands.CommandTree[Any]] = app_commands.CommandTree,
+            tree_cls: Type[app_commands.CommandTree[Any, InteractionT]] = app_commands.CommandTree,
             description: Optional[str] = None,
             allowed_contexts: app_commands.AppCommandContext = MISSING,
             allowed_installs: app_commands.AppInstallationType = MISSING,

@@ -75,19 +75,19 @@ class TranslationContext(Generic[_L, _D]):
 
     @overload
     def __init__(
-        self, location: Literal[TranslationContextLocation.command_name], data: Union[Command[Any, ..., Any], ContextMenu]
+        self, location: Literal[TranslationContextLocation.command_name], data: Union[Command[Any, ..., Any, Any], ContextMenu[Any]]
     ) -> None: ...
 
     @overload
     def __init__(
-        self, location: Literal[TranslationContextLocation.command_description], data: Command[Any, ..., Any]
+        self, location: Literal[TranslationContextLocation.command_description], data: Command[Any, ..., Any, Any]
     ) -> None: ...
 
     @overload
     def __init__(
         self,
         location: Literal[TranslationContextLocation.group_name, TranslationContextLocation.group_description],
-        data: Group,
+        data: Group[Any],
     ) -> None: ...
 
     @overload
@@ -116,10 +116,10 @@ class TranslationContext(Generic[_L, _D]):
 #
 # This requires a union of types
 CommandNameTranslationContext = TranslationContext[
-    Literal[TranslationContextLocation.command_name], Union['Command[Any, ..., Any]', 'ContextMenu']
+    Literal[TranslationContextLocation.command_name], Union['Command[Any, ..., Any, Any]', 'ContextMenu[Any]']
 ]
 CommandDescriptionTranslationContext = TranslationContext[
-    Literal[TranslationContextLocation.command_description], 'Command[Any, ..., Any]'
+    Literal[TranslationContextLocation.command_description], 'Command[Any, ..., Any, Any]'
 ]
 GroupTranslationContext = TranslationContext[
     Literal[TranslationContextLocation.group_name, TranslationContextLocation.group_description], 'Group'

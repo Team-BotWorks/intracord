@@ -25,11 +25,11 @@ DEALINGS IN THE SOFTWARE.
 from __future__ import annotations
 
 import copy
-from typing import Callable, Literal, Optional, TYPE_CHECKING, Tuple, TypeVar, Union
+from typing import Any, Callable, Literal, Optional, TYPE_CHECKING, Tuple, TypeVar, Union
 import os
 
 
-from .item import Item, ContainedItemCallbackType as ItemCallbackType, _ItemCallback
+from .item import InteractionT, Item, ContainedItemCallbackType as ItemCallbackType, _ItemCallback, V
 from ..enums import ButtonStyle, ComponentType
 from ..partial_emoji import PartialEmoji, _EmojiTag
 from ..components import Button as ButtonComponent
@@ -42,15 +42,13 @@ __all__ = (
 
 if TYPE_CHECKING:
     from typing_extensions import Self
-
-    from .view import BaseView
+    from .view import LayoutView
     from .action_row import ActionRow
     from .container import Container
     from ..emoji import Emoji
     from ..types.components import ButtonComponent as ButtonComponentPayload
 
-S = TypeVar('S', bound='Union[BaseView, Container, ActionRow]', covariant=True)
-V = TypeVar('V', bound='BaseView', covariant=True)
+S = TypeVar('S', bound=Union['ActionRow[Any, Any]', 'Container', 'LayoutView[Any]'], covariant=True)
 
 
 class Button(Item[V]):
@@ -322,7 +320,7 @@ def button(
     emoji: Optional[Union[str, Emoji, PartialEmoji]] = None,
     row: Optional[int] = None,
     id: Optional[int] = None,
-) -> Callable[[ItemCallbackType[S, Button[V]]], Button[V]]:
+) -> Callable[[ItemCallbackType[V, Button[V], InteractionT]], Button[V]]:
     """A decorator that attaches a button to a component.
 
     The function being decorated should have three parameters, ``self`` representing

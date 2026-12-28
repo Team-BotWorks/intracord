@@ -28,10 +28,10 @@ import asyncio
 import logging
 import os
 from copy import deepcopy
-from typing import TYPE_CHECKING, Any, Dict, Optional, Sequence, ClassVar, List
+from typing import TYPE_CHECKING, Any, Dict, Optional, Sequence, ClassVar, List, Generic
 
+from .item import InteractionT
 from ..utils import MISSING, find
-from .._types import ClientT
 from .item import Item
 from .view import BaseView
 from .select import BaseSelect
@@ -41,7 +41,6 @@ from ..interactions import Namespace
 if TYPE_CHECKING:
     from typing_extensions import Self
 
-    from ..interactions import Interaction
     from ..types.interactions import (
         ModalSubmitComponentInteractionData as ModalSubmitComponentInteractionDataPayload,
         ResolvedData as ResolvedDataPayload,
@@ -59,7 +58,7 @@ __all__ = (
 _log = logging.getLogger(__name__)
 
 
-class Modal(BaseView):
+class Modal(BaseView[InteractionT], Generic[InteractionT]):
     """Represents a UI modal.
 
     This object must be inherited to create a modal popup window within discord.
@@ -144,7 +143,7 @@ class Modal(BaseView):
 
         super().__init__(timeout=timeout)
 
-    async def on_submit(self, interaction: Interaction[ClientT], /) -> None:
+    async def on_submit(self, interaction: InteractionT, /) -> None:
         """|coro|
 
         Called when the modal is submitted.
@@ -156,7 +155,7 @@ class Modal(BaseView):
         """
         pass
 
-    async def on_error(self, interaction: Interaction[ClientT], error: Exception, /) -> None:
+    async def on_error(self, interaction: InteractionT, error: Exception, /) -> None:
         """|coro|
 
         A callback that is called when :meth:`on_submit`
@@ -175,7 +174,7 @@ class Modal(BaseView):
 
     def _refresh(
         self,
-        interaction: Interaction,
+        interaction: InteractionT,
         components: Sequence[ModalSubmitComponentInteractionDataPayload],
         resolved: Dict[ResolveKey, Any],
     ) -> None:
@@ -201,7 +200,7 @@ class Modal(BaseView):
 
     async def _scheduled_task(
         self,
-        interaction: Interaction,
+        interaction: InteractionT,
         components: List[ModalSubmitComponentInteractionDataPayload],
         resolved: Dict[ResolveKey, Any],
     ):
@@ -245,7 +244,7 @@ class Modal(BaseView):
 
     def _dispatch_submit(
         self,
-        interaction: Interaction,
+        interaction: InteractionT,
         components: List[ModalSubmitComponentInteractionDataPayload],
         resolved: ResolvedDataPayload,
     ) -> asyncio.Task[None]:

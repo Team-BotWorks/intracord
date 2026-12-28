@@ -24,11 +24,13 @@ DEALINGS IN THE SOFTWARE.
 
 from __future__ import annotations
 
+from typing_extensions import TypeVar
 from typing import (
     Any,
     Callable,
     ClassVar,
     Dict,
+    Generic,
     Generator,
     Iterator,
     List,
@@ -92,10 +94,19 @@ if TYPE_CHECKING:
         ModalSubmitComponentInteractionData as ModalSubmitComponentInteractionDataPayload,
         ResolvedData as ResolvedDataPayload,
     )
+    from ..client import Client
     from ..state import ConnectionState
     from .modal import Modal
 
     ItemLike = Union[ItemCallbackType[Any, Any], Item[Any]]
+
+    InteractionT = TypeVar(
+        'InteractionT',
+        bound='Interaction[Client[Interaction]]',
+        default='Interaction[Client[Interaction]]',
+    )
+else:
+    InteractionT = TypeVar('InteractionT')
 
 
 _log = logging.getLogger(__name__)
@@ -245,7 +256,7 @@ class _ViewCacheSnapshot:
         return f'<_ViewCacheSnapshot items={self.items!r} dynamic_items={self.dynamic_items!r}>'
 
 
-class BaseView:
+class BaseView(Generic[InteractionT]):
     __discord_ui_view__: ClassVar[bool] = False
     __discord_ui_modal__: ClassVar[bool] = False
     __view_children_items__: ClassVar[Dict[str, ItemLike]] = {}
@@ -255,7 +266,7 @@ class BaseView:
         self._children: List[Item[Self]] = self._init_children()
         self.id: str = os.urandom(16).hex()
         self._cache_key: Optional[int] = None
-        self.__cancel_callback: Optional[Callable[[BaseView], None]] = None
+        self.__cancel_callback: Optional[Callable[[BaseView[Any]], None]] = None
         self.__timeout_expiry: Optional[float] = None
         self.__timeout_task: Optional[asyncio.Task[None]] = None
         self.__snapshot: Optional[_ViewCacheSnapshot] = None
@@ -620,7 +631,7 @@ class BaseView:
             return await self.on_error(interaction, e, item)
 
     def _start_listening_from_store(self, store: ViewStore) -> None:
-        self.__cancel_callback = partial(store.remove_view)  # type: ignore
+        self.__cancel_callback = partial(store.remove_view)
         if self.timeout:
             if self.__timeout_task is not None:
                 self.__timeout_task.cancel()
@@ -747,7 +758,7 @@ class BaseView:
                 yield from child.walk_children()
 
 
-class View(BaseView):
+class View(BaseView[InteractionT], Generic[InteractionT]):
     """Represents a UI view.
 
     This object must be inherited to create a UI within Discord.
@@ -840,7 +851,7 @@ class View(BaseView):
         return self
 
 
-class LayoutView(BaseView):
+class LayoutView(BaseView[InteractionT], Generic[InteractionT]):
     """Represents a layout view for components.
 
     This object must be inherited to create a UI within Discord.

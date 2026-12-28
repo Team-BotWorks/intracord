@@ -45,7 +45,7 @@ from .utils import MISSING
 
 from .enums import Status
 
-from typing import TYPE_CHECKING, Any, Callable, Tuple, Type, Optional, List, Dict
+from typing import TYPE_CHECKING, Any, Callable, Generic, Tuple, Type, Optional, List, Dict, TypeVar
 
 if TYPE_CHECKING:
     from typing_extensions import Unpack
@@ -54,10 +54,13 @@ if TYPE_CHECKING:
     from .flags import Intents
     from .types.gateway import SessionStartLimit
     from .client import _ClientOptions
+    from .interactions import InteractionT
 
     class _AutoShardedClientOptions(_ClientOptions, total=False):
         shard_ids: List[int]
         shard_connect_timeout: Optional[float]
+else:
+    InteractionT = TypeVar('InteractionT')
 
 
 __all__ = (
@@ -329,7 +332,7 @@ class SessionStartLimits:
         self.max_concurrency: int = kwargs['max_concurrency']
 
 
-class AutoShardedClient(Client):
+class AutoShardedClient(Client[InteractionT], Generic[InteractionT]):
     """A client similar to :class:`Client` except it handles the complications
     of sharding for the user into a more manageable and transparent single
     process bot.

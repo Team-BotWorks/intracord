@@ -70,9 +70,10 @@ from ..utils import (
 )
 
 if TYPE_CHECKING:
-    from typing_extensions import ParamSpec, Concatenate, Unpack
+    from typing_extensions import ParamSpec, Concatenate, Unpack, TypeAliasType, TypeVar, Self
     from ..interactions import Interaction
     from ..abc import Snowflake
+    from ..client import Client
     from .namespace import Namespace
     from .models import ChoiceT
     from .tree import CommandTree
@@ -84,7 +85,14 @@ if TYPE_CHECKING:
     from discord.ext import commands
     from discord.permissions import _PermissionsKwargs
 
-    ErrorFunc = Callable[[Interaction, AppCommandError], Coroutine[Any, Any, None]]
+    InteractionT = TypeVar(
+        'InteractionT',
+        bound='Interaction[Client[Interaction]]',
+        default='Interaction[Client[Interaction]]',
+    )
+    ErrorFunc = Callable[[InteractionT, AppCommandError], Coroutine[Any, Any, None]]
+else:
+    InteractionT = TypeVar('InteractionT')
 
 __all__ = (
     'Command',
@@ -118,44 +126,56 @@ T = TypeVar('T')
 F = TypeVar('F', bound=Callable[..., Any])
 GroupT = TypeVar('GroupT', bound='Binding')
 Coro = Coroutine[Any, Any, T]
-UnboundError = Callable[['Interaction[Any]', AppCommandError], Coro[Any]]
+UnboundError = Callable[[InteractionT, AppCommandError], Coro[Any]]
 Error = Union[
-    Callable[[GroupT, 'Interaction[Any]', AppCommandError], Coro[Any]],
-    UnboundError,
+    Callable[[GroupT, InteractionT, AppCommandError], Coro[Any]],
+    UnboundError[InteractionT],
 ]
-Check = Callable[['Interaction[Any]'], Union[bool, Coro[bool]]]
-Binding = Union['Group', 'commands.Cog']
+Check = Callable[[InteractionT], Union[bool, Coro[bool]]]
+Binding = Union['Group[Any]', 'commands.Cog']
 
 
 if TYPE_CHECKING:
-    CommandCallback = Union[
-        Callable[Concatenate[GroupT, 'Interaction[Any]', P], Coro[T]],
-        Callable[Concatenate['Interaction[Any]', P], Coro[T]],
-    ]
+    CommandCallback = TypeAliasType(
+        'CommandCallback',
+        Union[
+            Callable[Concatenate[GroupT, InteractionT, P], Coro[T]],
+            Callable[Concatenate[InteractionT, P], Coro[T]],
+        ],
+        type_params=(GroupT, P, T, InteractionT),
+    )
 
-    ContextMenuCallback = Union[
-        # If groups end up support context menus these would be uncommented
-        # Callable[[GroupT, 'Interaction', Member], Coro[Any]],
-        # Callable[[GroupT, 'Interaction', User], Coro[Any]],
-        # Callable[[GroupT, 'Interaction', Message], Coro[Any]],
-        # Callable[[GroupT, 'Interaction', Union[Member, User]], Coro[Any]],
-        Callable[['Interaction[Any]', Member], Coro[Any]],
-        Callable[['Interaction[Any]', User], Coro[Any]],
-        Callable[['Interaction[Any]', Message], Coro[Any]],
-        Callable[['Interaction[Any]', Union[Member, User]], Coro[Any]],
-    ]
+    ContextMenuCallback = TypeAliasType(
+        'ContextMenuCallback',
+        Union[
+            # If groups end up support context menus these would be uncommented
+            # Callable[[GroupT, 'Interaction', Member], Coro[Any]],
+            # Callable[[GroupT, 'Interaction', User], Coro[Any]],
+            # Callable[[GroupT, 'Interaction', Message], Coro[Any]],
+            # Callable[[GroupT, 'Interaction', Union[Member, User]], Coro[Any]],
+            Callable[[InteractionT, Member], Coro[Any]],
+            Callable[[InteractionT, User], Coro[Any]],
+            Callable[[InteractionT, Message], Coro[Any]],
+            Callable[[InteractionT, Union[Member, User]], Coro[Any]],
+        ],
+        type_params=(InteractionT,),
+    )
 
-    AutocompleteCallback = Union[
-        Callable[[GroupT, 'Interaction[Any]', str], Coro[List[Choice[ChoiceT]]]],
-        Callable[['Interaction[Any]', str], Coro[List[Choice[ChoiceT]]]],
-    ]
+    AutocompleteCallback = TypeAliasType(
+        'AutocompleteCallback',
+        Union[
+            Callable[[GroupT, InteractionT, str], Coro[List[Choice[ChoiceT]]]],
+            Callable[[InteractionT, str], Coro[List[Choice[ChoiceT]]]],
+        ],
+        type_params=(GroupT, ChoiceT, InteractionT),
+    )
 else:
     CommandCallback = Callable[..., Coro[T]]
     ContextMenuCallback = Callable[..., Coro[T]]
     AutocompleteCallback = Callable[..., Coro[T]]
 
 
-CheckInputParameter = Union['Command[Any, ..., Any]', 'ContextMenu', 'CommandCallback[Any, ..., Any]', ContextMenuCallback]
+CheckInputParameter = Union['Command[Any, ..., Any, Any]', 'ContextMenu', 'CommandCallback[Any, ..., Any]', ContextMenuCallback]
 
 # The re module doesn't support \p{} so we have to list characters from Thai and Devanagari manually.
 THAI_COMBINING = r'\u0e31-\u0e3a\u0e47-\u0e4e'
@@ -504,12 +524,12 @@ class Parameter:
         The command this parameter is attached to.
     """
 
-    def __init__(self, parent: CommandParameter, command: Command[Any, ..., Any]) -> None:
+    def __init__(self, parent: CommandParameter, command: Command[Any, ..., Any, Any]) -> None:
         self.__parent: CommandParameter = parent
-        self.__command: Command[Any, ..., Any] = command
+        self.__command: Command[Any, ..., Any, Any] = command
 
     @property
-    def command(self) -> Command[Any, ..., Any]:
+    def command(self) -> Command[Any, ..., Any, Any]:
         return self.__command
 
     @property
@@ -575,7 +595,7 @@ class Parameter:
         return self.__parent.max_value
 
 
-class Command(Generic[GroupT, P, T]):
+class Command(Generic[GroupT, P, T, InteractionT]):
     """A class that implements an application command.
 
     These are usually not created manually, instead they are created using
@@ -665,7 +685,7 @@ class Command(Generic[GroupT, P, T]):
         description: Union[str, locale_str],
         callback: CommandCallback[GroupT, P, T],
         nsfw: bool = False,
-        parent: Optional[Group] = None,
+        parent: Optional[Group[Any]] = None,
         guild_ids: Optional[List[int]] = None,
         allowed_contexts: Optional[AppCommandContext] = None,
         allowed_installs: Optional[AppInstallationType] = None,
@@ -682,7 +702,7 @@ class Command(Generic[GroupT, P, T]):
         self._locale_description: Optional[locale_str] = locale
         self._attr: Optional[str] = None
         self._callback: CommandCallback[GroupT, P, T] = callback
-        self.parent: Optional[Group] = parent
+        self.parent: Optional[Group[Any]] = parent
         self.binding: Optional[GroupT] = None
         self.on_error: Optional[Error[GroupT]] = None
         self.module: Optional[str] = callback.__module__
@@ -739,11 +759,11 @@ class Command(Generic[GroupT, P, T]):
     def _copy_with(
         self,
         *,
-        parent: Optional[Group],
+        parent: Optional[Group[Any]],
         binding: GroupT,
         bindings: MutableMapping[GroupT, GroupT] = MISSING,
         set_on_binding: bool = True,
-    ) -> Command:
+    ) -> Self:
         bindings = {} if bindings is MISSING else bindings
 
         copy = shallow_copy(self)
@@ -756,7 +776,7 @@ class Command(Generic[GroupT, P, T]):
 
         return copy
 
-    async def get_translated_payload(self, tree: CommandTree[ClientT], translator: Translator) -> Dict[str, Any]:
+    async def get_translated_payload(self, tree: CommandTree[ClientT, Any], translator: Translator) -> Dict[str, Any]:
         base = self.to_dict(tree)
         name_localizations: Dict[str, str] = {}
         description_localizations: Dict[str, str] = {}
@@ -783,7 +803,7 @@ class Command(Generic[GroupT, P, T]):
         ]
         return base
 
-    def to_dict(self, tree: CommandTree[ClientT]) -> Dict[str, Any]:
+    def to_dict(self, tree: CommandTree[ClientT, Any]) -> Dict[str, Any]:
         # If we have a parent then our type is a subcommand
         # Otherwise, the type falls back to the specific command type (e.g. slash command or context menu)
         option_type = AppCommandType.chat_input.value if self.parent is None else AppCommandOptionType.subcommand.value
@@ -803,7 +823,7 @@ class Command(Generic[GroupT, P, T]):
 
         return base
 
-    async def _invoke_error_handlers(self, interaction: Interaction, error: AppCommandError) -> None:
+    async def _invoke_error_handlers(self, interaction: InteractionT, error: AppCommandError) -> None:
         # These type ignores are because the type checker can't narrow this type properly.
         if self.on_error is not None:
             if self.binding is not None:
@@ -842,7 +862,7 @@ class Command(Generic[GroupT, P, T]):
 
         return False
 
-    async def _transform_arguments(self, interaction: Interaction, namespace: Namespace) -> Dict[str, Any]:
+    async def _transform_arguments(self, interaction: InteractionT, namespace: Namespace) -> Dict[str, Any]:
         values = namespace.__dict__
         transformed_values = {}
 
@@ -859,7 +879,7 @@ class Command(Generic[GroupT, P, T]):
 
         return transformed_values
 
-    async def _do_call(self, interaction: Interaction, params: Dict[str, Any]) -> T:
+    async def _do_call(self, interaction: InteractionT, params: Dict[str, Any]) -> T:
         # These type ignores are because the type checker doesn't quite understand the narrowing here
         # Likewise, it thinks we're missing positional arguments when there aren't any.
         try:
@@ -885,14 +905,14 @@ class Command(Generic[GroupT, P, T]):
         except Exception as e:
             raise CommandInvokeError(self, e) from e
 
-    async def _invoke_with_namespace(self, interaction: Interaction, namespace: Namespace) -> T:
+    async def _invoke_with_namespace(self, interaction: InteractionT, namespace: Namespace) -> T:
         if not await self._check_can_run(interaction):
             raise CheckFailure(f'The check functions for command {self.name!r} failed.')
 
         transformed_values = await self._transform_arguments(interaction, namespace)
         return await self._do_call(interaction, transformed_values)
 
-    async def _invoke_autocomplete(self, interaction: Interaction, name: str, namespace: Namespace):
+    async def _invoke_autocomplete(self, interaction: InteractionT, name: str, namespace: Namespace):
         # The namespace contains the Discord provided names so this will be fine
         # even if the name is renamed
         value = namespace.__dict__[name]
@@ -936,7 +956,7 @@ class Command(Generic[GroupT, P, T]):
 
         await interaction.response.autocomplete(choices)
 
-    def _get_internal_command(self, name: str) -> Optional[Union[Command, Group]]:
+    def _get_internal_command(self, name: str) -> Optional[Union[Command, Group[Any]]]:
         return None
 
     @property
@@ -975,7 +995,7 @@ class Command(Generic[GroupT, P, T]):
         return None
 
     @property
-    def root_parent(self) -> Optional[Group]:
+    def root_parent(self) -> Optional[Group[Any]]:
         """Optional[:class:`Group`]: The root parent of this command."""
         if self.parent is None:
             return None
@@ -1003,7 +1023,7 @@ class Command(Generic[GroupT, P, T]):
 
         return ' '.join(reversed(names))
 
-    async def _check_can_run(self, interaction: Interaction) -> bool:
+    async def _check_can_run(self, interaction: InteractionT) -> bool:
         if self.parent is not None and self.parent is not self.binding:
             # For commands with a parent which isn't the binding, i.e.
             # <binding>
@@ -1159,7 +1179,7 @@ class Command(Generic[GroupT, P, T]):
             pass
 
 
-class ContextMenu:
+class ContextMenu(Generic[InteractionT]):
     """A class that implements a context menu application command.
 
     These are usually not created manually, instead they are created using
@@ -1291,7 +1311,7 @@ class ContextMenu:
         """:class:`str`: Returns the fully qualified command name."""
         return self.name
 
-    async def get_translated_payload(self, tree: CommandTree[ClientT], translator: Translator) -> Dict[str, Any]:
+    async def get_translated_payload(self, tree: CommandTree[ClientT, Any], translator: Translator) -> Dict[str, Any]:
         base = self.to_dict(tree)
         context = TranslationContext(location=TranslationContextLocation.command_name, data=self)
         if self._locale_name:
@@ -1304,7 +1324,7 @@ class ContextMenu:
             base['name_localizations'] = name_localizations
         return base
 
-    def to_dict(self, tree: CommandTree[ClientT]) -> Dict[str, Any]:
+    def to_dict(self, tree: CommandTree[ClientT, Any]) -> Dict[str, Any]:
         return {
             'name': self.name,
             'type': self.type.value,
@@ -1315,7 +1335,7 @@ class ContextMenu:
             'nsfw': self.nsfw,
         }
 
-    async def _check_can_run(self, interaction: Interaction) -> bool:
+    async def _check_can_run(self, interaction: InteractionT) -> bool:
         predicates = self.checks
         if not predicates:
             return True
@@ -1325,7 +1345,7 @@ class ContextMenu:
     def _has_any_error_handlers(self) -> bool:
         return self.on_error is not None
 
-    async def _invoke(self, interaction: Interaction, arg: Any):
+    async def _invoke(self, interaction: InteractionT, arg: Any):
         try:
             if not await self._check_can_run(interaction):
                 raise CheckFailure(f'The check functions for context menu {self.name!r} failed.')
@@ -1393,7 +1413,7 @@ class ContextMenu:
             pass
 
 
-class Group:
+class Group(Generic[InteractionT]):
     """A class that implements an application command group.
 
     These are usually inherited rather than created manually.
@@ -1488,7 +1508,7 @@ class Group:
         The library will not touch any values or keys within this dictionary.
     """
 
-    __discord_app_commands_group_children__: ClassVar[List[Union[Command[Any, ..., Any], Group]]] = []
+    __discord_app_commands_group_children__: ClassVar[List[Union[Command[Any, ..., Any, Any], Group[Any]]]] = []
     __discord_app_commands_skip_init_binding__: bool = False
     __discord_app_commands_group_name__: str = MISSING
     __discord_app_commands_group_description__: str = MISSING
@@ -1500,9 +1520,9 @@ class Group:
     __discord_app_commands_installation_types__: Optional[AppInstallationType] = MISSING
     __discord_app_commands_default_permissions__: Optional[Permissions] = MISSING
     __discord_app_commands_has_module__: bool = False
-    __discord_app_commands_error_handler__: Optional[Callable[[Interaction, AppCommandError], Coroutine[Any, Any, None]]] = (
-        None
-    )
+    __discord_app_commands_error_handler__: Optional[
+        Callable[[InteractionT, AppCommandError], Coroutine[Any, Any, None]]
+    ] = None
 
     def __init_subclass__(
         cls,
@@ -1514,7 +1534,7 @@ class Group:
         default_permissions: Optional[Permissions] = MISSING,
     ) -> None:
         if not cls.__discord_app_commands_group_children__:
-            children: List[Union[Command[Any, ..., Any], Group]] = [
+            children: List[Union[Command[Any, ..., Any, Any], Group[Any]]] = [
                 member for member in cls.__dict__.values() if isinstance(member, (Group, Command)) and member.parent is None
             ]
 
@@ -1563,7 +1583,7 @@ class Group:
         *,
         name: Union[str, locale_str] = MISSING,
         description: Union[str, locale_str] = MISSING,
-        parent: Optional[Group] = None,
+        parent: Optional[Group[Any]] = None,
         guild_ids: Optional[List[int]] = None,
         guild_only: bool = MISSING,
         allowed_contexts: Optional[AppCommandContext] = MISSING,
@@ -1645,7 +1665,7 @@ class Group:
         if not self.name:
             raise TypeError('groups must have a name')
 
-        self.parent: Optional[Group] = parent
+        self.parent: Optional[Group[Any]] = parent
         self.module: Optional[str]
         if cls.__discord_app_commands_has_module__:
             self.module = cls.__module__
@@ -1657,10 +1677,10 @@ class Group:
             except (AttributeError, IndexError, KeyError):
                 self.module = None
 
-        self._children: Dict[str, Union[Command, Group]] = {}
+        self._children: Dict[str, Union[Command, Group[Any]]] = {}
         self.extras: Dict[Any, Any] = extras or {}
 
-        bindings: Dict[Group, Group] = {}
+        bindings: Dict[Group[Any], Group[Any]] = {}
 
         for child in self.__discord_app_commands_group_children__:
             # commands and groups created directly in this class (no parent)
@@ -1698,11 +1718,11 @@ class Group:
     def _copy_with(
         self,
         *,
-        parent: Optional[Group],
+        parent: Optional[Group[Any]],
         binding: Binding,
-        bindings: MutableMapping[Group, Group] = MISSING,
+        bindings: MutableMapping[Group[Any], Group[Any]] = MISSING,
         set_on_binding: bool = True,
-    ) -> Group:
+    ) -> Self:
         bindings = {} if bindings is MISSING else bindings
 
         copy = shallow_copy(self)
@@ -1727,7 +1747,7 @@ class Group:
 
         return copy
 
-    async def get_translated_payload(self, tree: CommandTree[ClientT], translator: Translator) -> Dict[str, Any]:
+    async def get_translated_payload(self, tree: CommandTree[ClientT, Any], translator: Translator) -> Dict[str, Any]:
         base = self.to_dict(tree)
         name_localizations: Dict[str, str] = {}
         description_localizations: Dict[str, str] = {}
@@ -1751,7 +1771,7 @@ class Group:
         base['options'] = [await child.get_translated_payload(tree, translator) for child in self._children.values()]
         return base
 
-    def to_dict(self, tree: CommandTree[ClientT]) -> Dict[str, Any]:
+    def to_dict(self, tree: CommandTree[ClientT, Any]) -> Dict[str, Any]:
         # If this has a parent command then it's part of a subcommand group
         # Otherwise, it's just a regular command
         option_type = 1 if self.parent is None else AppCommandOptionType.subcommand_group.value
@@ -1772,7 +1792,7 @@ class Group:
         return base
 
     @property
-    def root_parent(self) -> Optional[Group]:
+    def root_parent(self) -> Optional[Group[Any]]:
         """Optional[:class:`Group`]: The parent of this group."""
         return self.parent
 
@@ -1788,15 +1808,15 @@ class Group:
             return self.name
         return f'{self.parent.name} {self.name}'
 
-    def _get_internal_command(self, name: str) -> Optional[Union[Command[Any, ..., Any], Group]]:
+    def _get_internal_command(self, name: str) -> Optional[Union[Command[Any, ..., Any, Any], Group[Any]]]:
         return self._children.get(name)
 
     @property
-    def commands(self) -> List[Union[Command[Any, ..., Any], Group]]:
+    def commands(self) -> List[Union[Command[Any, ..., Any, Any], Group[Any]]]:
         """List[Union[:class:`Command`, :class:`Group`]]: The commands that this group contains."""
         return list(self._children.values())
 
-    def walk_commands(self) -> Generator[Union[Command[Any, ..., Any], Group], None, None]:
+    def walk_commands(self) -> Generator[Union[Command[Any, ..., Any, Any], Group[Any]], None, None]:
         """An iterator that recursively walks through all commands that this group contains.
 
         Yields
@@ -1811,7 +1831,7 @@ class Group:
                 yield from command.walk_commands()
 
     @mark_overrideable
-    async def on_error(self, interaction: Interaction[ClientT], error: AppCommandError, /) -> None:
+    async def on_error(self, interaction: InteractionT, error: AppCommandError, /) -> None:
         """|coro|
 
         A callback that is called when a child's command raises an :exc:`AppCommandError`.
@@ -1859,7 +1879,7 @@ class Group:
         self.on_error = coro  # type: ignore
         return coro
 
-    async def interaction_check(self, interaction: Interaction[ClientT], /) -> bool:
+    async def interaction_check(self, interaction: InteractionT, /) -> bool:
         """|coro|
 
         A callback that is called when an interaction happens within the group
@@ -1890,7 +1910,7 @@ class Group:
 
         return True
 
-    def add_command(self, command: Union[Command[Any, ..., Any], Group], /, *, override: bool = False) -> None:
+    def add_command(self, command: Union[Command[Any, ..., Any, Any], Group[Any]], /, *, override: bool = False) -> None:
         """Adds a command or group to this group's internal list of commands.
 
         Parameters
@@ -1932,7 +1952,7 @@ class Group:
         if len(self._children) > 25:
             raise ValueError('maximum number of child commands exceeded')
 
-    def remove_command(self, name: str, /) -> Optional[Union[Command[Any, ..., Any], Group]]:
+    def remove_command(self, name: str, /) -> Optional[Union[Command[Any, ..., Any, Any], Group[Any]]]:
         """Removes a command or group from the internal list of commands.
 
         Parameters
@@ -1949,7 +1969,7 @@ class Group:
 
         self._children.pop(name, None)
 
-    def get_command(self, name: str, /) -> Optional[Union[Command[Any, ..., Any], Group]]:
+    def get_command(self, name: str, /) -> Optional[Union[Command[Any, ..., Any, Any], Group[Any]]]:
         """Retrieves a command or group from its name.
 
         Parameters

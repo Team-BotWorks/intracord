@@ -28,7 +28,8 @@ from typing import TypeVar, TYPE_CHECKING
 if TYPE_CHECKING:
     from typing_extensions import TypeVar
     from .client import Client
+    from .interactions import Interaction
 
-    ClientT = TypeVar('ClientT', bound=Client, covariant=True, default=Client)
+    ClientT = TypeVar('ClientT', bound=Client[Interaction], covariant=True)
 else:
     ClientT = TypeVar('ClientT', bound='Client', covariant=True)

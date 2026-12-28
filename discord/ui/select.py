@@ -41,6 +41,7 @@ from typing import (
 from contextvars import ContextVar
 import copy
 import os
+from typing_extensions import TypeAliasType
 
 from .item import Item, ContainedItemCallbackType as ItemCallbackType, _ItemCallback
 from ..enums import ChannelType, ComponentType, SelectDefaultValueType
@@ -77,7 +78,6 @@ if TYPE_CHECKING:
     from ..types.components import SelectMenu as SelectMenuPayload
     from ..types.interactions import SelectMessageComponentInteractionData
     from ..app_commands import AppCommandChannel, AppCommandThread
-    from ..interactions import Interaction
     from ..app_commands.namespace import ResolveKey
 
     ValidSelectType: TypeAlias = Literal[
@@ -103,15 +103,28 @@ if TYPE_CHECKING:
         Thread,
     ]
 
-S = TypeVar('S', bound='Union[BaseView, ActionRow]', covariant=True)
-V = TypeVar('V', bound='BaseView', covariant=True)
+S = TypeVar('S', bound='Union[BaseView[Any], ActionRow[Any, Any]]', covariant=True)
+V = TypeVar('V', bound='BaseView[Any]', covariant=True)
 BaseSelectT = TypeVar('BaseSelectT', bound='BaseSelect[Any]')
 SelectT = TypeVar('SelectT', bound='Select[Any]')
 UserSelectT = TypeVar('UserSelectT', bound='UserSelect[Any]')
 RoleSelectT = TypeVar('RoleSelectT', bound='RoleSelect[Any]')
 ChannelSelectT = TypeVar('ChannelSelectT', bound='ChannelSelect[Any]')
 MentionableSelectT = TypeVar('MentionableSelectT', bound='MentionableSelect[Any]')
-SelectCallbackDecorator: TypeAlias = Callable[['ItemCallbackType[S, BaseSelectT]'], BaseSelectT]
+
+if TYPE_CHECKING:
+    from typing_extensions import TypeAliasType
+    from .item import InteractionT
+
+    SelectCallbackDecorator = TypeAliasType(
+        'SelectCallbackDecorator',
+        Callable[[ItemCallbackType[S, BaseSelectT, InteractionT]], BaseSelectT],
+        type_params=(S, BaseSelectT, InteractionT),
+    )
+else:
+    InteractionT = TypeVar('InteractionT')
+    SelectCallbackDecorator = Callable[..., Any]
+
 DefaultSelectComponentTypes = Literal[
     ComponentType.user_select,
     ComponentType.role_select,
@@ -366,7 +379,7 @@ class BaseSelect(Item[V]):
         self._underlying = component
 
     def _handle_submit(
-        self, interaction: Interaction, data: SelectMessageComponentInteractionData, resolved: Dict[ResolveKey, Any]
+        self, interaction: InteractionT, data: SelectMessageComponentInteractionData, resolved: Dict[ResolveKey, Any]
     ) -> None:
         payload: List[PossibleValue]
         values = selected_values.get({})
@@ -380,7 +393,7 @@ class BaseSelect(Item[V]):
 
     def _refresh_state(
         self,
-        interaction: Interaction,
+        interaction: InteractionT,
         data: SelectMessageComponentInteractionData,
     ) -> None:
         values = selected_values.get({})
@@ -1034,7 +1047,7 @@ def select(
     disabled: bool = ...,
     row: Optional[int] = ...,
     id: Optional[int] = ...,
-) -> SelectCallbackDecorator[S, SelectT]: ...
+) -> SelectCallbackDecorator[S, SelectT, InteractionT]: ...
 
 
 @overload
@@ -1051,7 +1064,7 @@ def select(
     default_values: Sequence[ValidDefaultValues] = ...,
     row: Optional[int] = ...,
     id: Optional[int] = ...,
-) -> SelectCallbackDecorator[S, UserSelectT]: ...
+) -> SelectCallbackDecorator[S, UserSelectT, InteractionT]: ...
 
 
 @overload
@@ -1068,7 +1081,7 @@ def select(
     default_values: Sequence[ValidDefaultValues] = ...,
     row: Optional[int] = ...,
     id: Optional[int] = ...,
-) -> SelectCallbackDecorator[S, RoleSelectT]: ...
+) -> SelectCallbackDecorator[S, RoleSelectT, InteractionT]: ...
 
 
 @overload
@@ -1085,7 +1098,7 @@ def select(
     default_values: Sequence[ValidDefaultValues] = ...,
     row: Optional[int] = ...,
     id: Optional[int] = ...,
-) -> SelectCallbackDecorator[S, ChannelSelectT]: ...
+) -> SelectCallbackDecorator[S, ChannelSelectT, InteractionT]: ...
 
 
 @overload
@@ -1102,7 +1115,7 @@ def select(
     default_values: Sequence[ValidDefaultValues] = ...,
     row: Optional[int] = ...,
     id: Optional[int] = ...,
-) -> SelectCallbackDecorator[S, MentionableSelectT]: ...
+) -> SelectCallbackDecorator[S, MentionableSelectT, InteractionT]: ...
 
 
 def select(
@@ -1118,7 +1131,7 @@ def select(
     default_values: Sequence[ValidDefaultValues] = MISSING,
     row: Optional[int] = None,
     id: Optional[int] = None,
-) -> SelectCallbackDecorator[S, BaseSelectT]:
+) -> SelectCallbackDecorator[S, BaseSelectT, InteractionT]:
     """A decorator that attaches a select menu to a component.
 
     The function being decorated should have three parameters, ``self`` representing
@@ -1207,7 +1220,9 @@ def select(
         .. versionadded:: 2.6
     """
 
-    def decorator(func: ItemCallbackType[S, BaseSelectT]) -> ItemCallbackType[S, BaseSelectT]:
+    def decorator(
+        func: ItemCallbackType[S, BaseSelectT, InteractionT],
+    ) -> ItemCallbackType[S, BaseSelectT, InteractionT]:
         if not _iscoroutinefunction(func):
             raise TypeError('select function must be a coroutine function')
         callback_cls = getattr(cls, '__origin__', cls)

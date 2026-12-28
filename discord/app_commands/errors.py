@@ -57,7 +57,7 @@ if TYPE_CHECKING:
     from ..types.snowflake import Snowflake, SnowflakeList
     from .checks import Cooldown
 
-    CommandTypes = Union[Command[Any, ..., Any], Group, ContextMenu]
+    CommandTypes = Union[Command[Any, ..., Any, Any], Group, ContextMenu]
 
 
 class AppCommandError(DiscordException):
@@ -95,9 +95,9 @@ class CommandInvokeError(AppCommandError):
         The command that failed.
     """
 
-    def __init__(self, command: Union[Command[Any, ..., Any], ContextMenu], e: Exception) -> None:
+    def __init__(self, command: Union[Command[Any, ..., Any, Any], ContextMenu[Any]], e: Exception) -> None:
         self.original: Exception = e
-        self.command: Union[Command[Any, ..., Any], ContextMenu] = command
+        self.command: Union[Command[Any, ..., Any, Any], ContextMenu] = command
         super().__init__(f'Command {command.name!r} raised an exception: {e.__class__.__name__}: {e}')
 
 
@@ -406,8 +406,8 @@ class CommandSignatureMismatch(AppCommandError):
         The command that had the signature mismatch.
     """
 
-    def __init__(self, command: Union[Command[Any, ..., Any], ContextMenu, Group]):
-        self.command: Union[Command[Any, ..., Any], ContextMenu, Group] = command
+    def __init__(self, command: Union[Command[Any, ..., Any, Any], ContextMenu, Group]):
+        self.command: Union[Command[Any, ..., Any, Any], ContextMenu, Group] = command
         msg = (
             f'The signature for command {command.name!r} is different from the one provided by Discord. '
             'This can happen because either your code is out of date or you have not synced the '

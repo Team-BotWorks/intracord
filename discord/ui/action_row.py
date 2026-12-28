@@ -28,6 +28,7 @@ import copy
 from typing import (
     TYPE_CHECKING,
     Any,
+    Generic,
     Callable,
     ClassVar,
     Dict,
@@ -42,7 +43,7 @@ from typing import (
     overload,
 )
 
-from .item import Item, ContainedItemCallbackType as ItemCallbackType, _ItemCallback
+from .item import InteractionT, Item, ContainedItemCallbackType as ItemCallbackType, _ItemCallback
 from .button import Button, button as _button
 from .select import select as _select, Select, UserSelect, RoleSelect, ChannelSelect, MentionableSelect
 from ..components import ActionRow as ActionRowComponent
@@ -70,13 +71,13 @@ if TYPE_CHECKING:
 
     SelectCallbackDecorator = Callable[[ItemCallbackType['S', BaseSelectT]], BaseSelectT]
 
-S = TypeVar('S', bound=Union['ActionRow', 'Container', 'LayoutView'], covariant=True)
+S = TypeVar('S', bound=Union['ActionRow[Any, Any]', 'Container', 'LayoutView[Any]'], covariant=True)
 V = TypeVar('V', bound='LayoutView', covariant=True)
 
 __all__ = ('ActionRow',)
 
 
-class ActionRow(Item[V]):
+class ActionRow(Item[V], Generic[V, InteractionT]):
     r"""Represents a UI action row.
 
     This is a top-level layout component that can only be used on :class:`LayoutView`
@@ -172,7 +173,7 @@ class ActionRow(Item[V]):
         for child in self._children:
             child._update_view(view)
 
-    def copy(self) -> ActionRow[V]:
+    def copy(self) -> Self:
         new = copy.copy(self)
         children = []
         for child in new._children:
@@ -186,7 +187,7 @@ class ActionRow(Item[V]):
         new._update_view(self.view)
         return new
 
-    def __deepcopy__(self, memo) -> ActionRow[V]:
+    def __deepcopy__(self, memo) -> Self:
         return self.copy()
 
     def _has_children(self):
@@ -402,7 +403,7 @@ class ActionRow(Item[V]):
             .. versionadded:: 2.6
         """
 
-        def decorator(func: ItemCallbackType[S, Button[V]]) -> ItemCallbackType[S, Button[V]]:
+        def decorator(func: ItemCallbackType[Self, Button[Self], InteractionT]) -> ItemCallbackType[Self, Button[Self], InteractionT]:
             ret = _button(
                 label=label,
                 custom_id=custom_id,
@@ -603,7 +604,7 @@ class ActionRow(Item[V]):
         return decorator  # type: ignore
 
     @classmethod
-    def from_component(cls, component: ActionRowComponent) -> ActionRow:
+    def from_component(cls, component: ActionRowComponent) -> Self:
         from .view import _component_to_item
 
         self = cls(id=component.id)
