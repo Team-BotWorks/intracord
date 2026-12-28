@@ -683,7 +683,7 @@ class Command(Generic[GroupT, P, T, InteractionT]):
         *,
         name: Union[str, locale_str],
         description: Union[str, locale_str],
-        callback: CommandCallback[GroupT, P, T],
+        callback: CommandCallback[GroupT, P, T, InteractionT],
         nsfw: bool = False,
         parent: Optional[Group[Any]] = None,
         guild_ids: Optional[List[int]] = None,
@@ -701,7 +701,7 @@ class Command(Generic[GroupT, P, T, InteractionT]):
         self.description: str = description
         self._locale_description: Optional[locale_str] = locale
         self._attr: Optional[str] = None
-        self._callback: CommandCallback[GroupT, P, T] = callback
+        self._callback: CommandCallback[GroupT, P, T, InteractionT] = callback
         self.parent: Optional[Group[Any]] = parent
         self.binding: Optional[GroupT] = None
         self.on_error: Optional[Error[GroupT]] = None
@@ -715,7 +715,7 @@ class Command(Generic[GroupT, P, T, InteractionT]):
             pass
 
         self._params: Dict[str, CommandParameter] = _extract_parameters_from_callback(callback, callback.__globals__)
-        self.checks: List[Check] = getattr(callback, '__discord_app_commands_checks__', [])
+        self.checks: List[Check[InteractionT]] = getattr(callback, '__discord_app_commands_checks__', [])
         self._guild_ids: Optional[List[int]] = guild_ids
         if self._guild_ids is None:
             self._guild_ids = getattr(callback, '__discord_app_commands_default_guilds__', None)
@@ -752,7 +752,7 @@ class Command(Generic[GroupT, P, T, InteractionT]):
         self._attr = name
 
     @property
-    def callback(self) -> CommandCallback[GroupT, P, T]:
+    def callback(self) -> CommandCallback[GroupT, P, T, InteractionT]:
         """:ref:`coroutine <coroutine>`: The coroutine that is executed when the command is called."""
         return self._callback
 
@@ -1034,7 +1034,7 @@ class Command(Generic[GroupT, P, T, InteractionT]):
                 return False
 
         if self.binding is not None:
-            check: Optional[Check] = getattr(self.binding, 'interaction_check', None)
+            check: Optional[Check[InteractionT]] = getattr(self.binding, 'interaction_check', None)
             if check:
                 ret = await maybe_coroutine(check, interaction)
                 if not ret:
@@ -1148,7 +1148,7 @@ class Command(Generic[GroupT, P, T, InteractionT]):
 
         return decorator
 
-    def add_check(self, func: Check, /) -> None:
+    def add_check(self, func: Check[InteractionT], /) -> None:
         """Adds a check to the command.
 
         This is the non-decorator interface to :func:`check`.
@@ -1161,7 +1161,7 @@ class Command(Generic[GroupT, P, T, InteractionT]):
 
         self.checks.append(func)
 
-    def remove_check(self, func: Check, /) -> None:
+    def remove_check(self, func: Check[InteractionT], /) -> None:
         """Removes a check from the command.
 
         This function is idempotent and will not raise an exception
@@ -1294,7 +1294,7 @@ class ContextMenu(Generic[InteractionT]):
         self.allowed_installs: Optional[AppInstallationType] = allowed_installs or getattr(
             callback, '__discord_app_commands_installation_types__', None
         )
-        self.checks: List[Check] = getattr(callback, '__discord_app_commands_checks__', [])
+        self.checks: List[Check[InteractionT]] = getattr(callback, '__discord_app_commands_checks__', [])
         self.extras: Dict[Any, Any] = extras or {}
 
         if auto_locale_strings:
@@ -1382,7 +1382,7 @@ class ContextMenu(Generic[InteractionT]):
         self.on_error = coro
         return coro
 
-    def add_check(self, func: Check, /) -> None:
+    def add_check(self, func: Check[InteractionT], /) -> None:
         """Adds a check to the command.
 
         This is the non-decorator interface to :func:`check`.
@@ -1395,7 +1395,7 @@ class ContextMenu(Generic[InteractionT]):
 
         self.checks.append(func)
 
-    def remove_check(self, func: Check, /) -> None:
+    def remove_check(self, func: Check[InteractionT], /) -> None:
         """Removes a check from the command.
 
         This function is idempotent and will not raise an exception
@@ -1993,7 +1993,7 @@ class Group(Generic[InteractionT]):
         nsfw: bool = False,
         auto_locale_strings: bool = True,
         extras: Dict[Any, Any] = MISSING,
-    ) -> Callable[[CommandCallback[GroupT, P, T]], Command[GroupT, P, T]]:
+    ) -> Callable[[CommandCallback[GroupT, P, T, InteractionT]], Command[GroupT, P, T, InteractionT]]:
         """A decorator that creates an application command from a regular function under this group.
 
         Parameters
@@ -2018,7 +2018,7 @@ class Group(Generic[InteractionT]):
             The library will not touch any values or keys within this dictionary.
         """
 
-        def decorator(func: CommandCallback[GroupT, P, T]) -> Command[GroupT, P, T]:
+        def decorator(func: CommandCallback[GroupT, P, T, InteractionT]) -> Command[GroupT, P, T, InteractionT]:
             if not _iscoroutinefunction(func):
                 raise TypeError('command function must be a coroutine function')
 
@@ -2052,7 +2052,7 @@ def command(
     nsfw: bool = False,
     auto_locale_strings: bool = True,
     extras: Dict[Any, Any] = MISSING,
-) -> Callable[[CommandCallback[GroupT, P, T]], Command[GroupT, P, T]]:
+) -> Callable[[CommandCallback[GroupT, P, T, InteractionT]], Command[GroupT, P, T, InteractionT]]:
     """Creates an application command from a regular function.
 
     Parameters
@@ -2079,7 +2079,7 @@ def command(
         The library will not touch any values or keys within this dictionary.
     """
 
-    def decorator(func: CommandCallback[GroupT, P, T]) -> Command[GroupT, P, T]:
+    def decorator(func: CommandCallback[GroupT, P, T, InteractionT]) -> Command[GroupT, P, T, InteractionT]:
         if not _iscoroutinefunction(func):
             raise TypeError('command function must be a coroutine function')
 
@@ -2457,8 +2457,9 @@ def guilds(*guild_ids: Union[Snowflake, int]) -> Callable[[T], T]:
 
     return decorator
 
+CheckInteractionT = TypeVar('CheckInteractionT', bound='Interaction[Client[Any]]')
 
-def check(predicate: Check) -> Callable[[T], T]:
+def check(predicate: Check[CheckInteractionT]) -> Callable[[T], T]:
     r"""A decorator that adds a check to an application command.
 
     These checks should be predicates that take in a single parameter taking
@@ -2506,7 +2507,7 @@ def check(predicate: Check) -> Callable[[T], T]:
     def decorator(func: CheckInputParameter) -> CheckInputParameter:
         unwrapped = getattr(func, '__discord_app_commands_unwrap__', func) or func
         if isinstance(unwrapped, (Command, ContextMenu)):
-            unwrapped.checks.append(predicate)
+            unwrapped.checks.append(predicate)  # type: ignore
         else:
             if not hasattr(func, '__discord_app_commands_checks__'):
                 func.__discord_app_commands_checks__ = []  # type: ignore # Runtime attribute assignment

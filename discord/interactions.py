@@ -104,7 +104,7 @@ if TYPE_CHECKING:
 
 MISSING: Any = utils.MISSING
 
-InteractionT = TypeVar("InteractionT", bound="Interaction", default="Interaction", covariant=True)
+InteractionT = TypeVar("InteractionT", bound="Interaction", default="Interaction[Any]", covariant=True)
 
 class Interaction(Generic[ClientT]):
     """Represents a Discord interaction.
