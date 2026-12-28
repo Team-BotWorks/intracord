@@ -561,7 +561,7 @@ class BaseView(Generic[InteractionT]):
         """
         return _utils_get(self.walk_children(), id=id)
 
-    async def interaction_check(self, interaction: Interaction[ClientT], /) -> bool:
+    async def interaction_check(self, interaction: InteractionT, /) -> bool:
         """|coro|
 
         A callback that is called when an interaction happens within the view
