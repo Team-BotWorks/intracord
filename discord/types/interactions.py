@@ -36,7 +36,6 @@ from .channel import (
 from .sku import Entitlement
 from .threads import ThreadType, ThreadMetadata
 from .member import Member
-from .message import Attachment
 from .role import Role
 from .snowflake import Snowflake
 from .user import User
@@ -44,7 +43,7 @@ from .guild import GuildFeature
 from .components import ComponentBase
 
 if TYPE_CHECKING:
-    from .message import Message
+    from .message import Message, Attachment
 
 
 InteractionType = Literal[1, 2, 3, 4, 5]
