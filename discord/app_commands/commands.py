@@ -90,9 +90,11 @@ if TYPE_CHECKING:
         bound='Interaction[Client[Any]]',
         default='Interaction[Client[Any]]',
     )
+    CallbackInteractionT = TypeVar('CallbackInteractionT', bound='Interaction[Client[Any]]')
     ErrorFunc = Callable[[InteractionT, AppCommandError], Coroutine[Any, Any, None]]
 else:
     InteractionT = TypeVar('InteractionT')
+    CallbackInteractionT = TypeVar('CallbackInteractionT')
 
 __all__ = (
     'Command',
@@ -248,8 +250,8 @@ def validate_context_menu_name(name: str) -> str:
 
 
 def validate_auto_complete_callback(
-    callback: AutocompleteCallback[GroupT, ChoiceT],
-) -> AutocompleteCallback[GroupT, ChoiceT]:
+    callback: AutocompleteCallback[GroupT, ChoiceT, InteractionT],
+) -> AutocompleteCallback[GroupT, ChoiceT, InteractionT]:
     # This function needs to ensure the following is true:
     # If self.foo is passed then don't pass command.binding to the callback
     # If Class.foo is passed then it is assumed command.binding has to be passed
@@ -1074,7 +1076,7 @@ class Command(Generic[GroupT, P, T, InteractionT]):
 
     def autocomplete(
         self, name: str
-    ) -> Callable[[AutocompleteCallback[GroupT, ChoiceT]], AutocompleteCallback[GroupT, ChoiceT]]:
+    ) -> Callable[[AutocompleteCallback[GroupT, ChoiceT, InteractionT]], AutocompleteCallback[GroupT, ChoiceT, InteractionT]]:
         """A decorator that registers a coroutine as an autocomplete prompt for a parameter.
 
         The coroutine callback must have 2 parameters, the :class:`~discord.Interaction`,
@@ -1126,7 +1128,7 @@ class Command(Generic[GroupT, P, T, InteractionT]):
             the parameter is not found or of an invalid type.
         """
 
-        def decorator(coro: AutocompleteCallback[GroupT, ChoiceT]) -> AutocompleteCallback[GroupT, ChoiceT]:
+        def decorator(coro: AutocompleteCallback[GroupT, ChoiceT, InteractionT]) -> AutocompleteCallback[GroupT, ChoiceT, InteractionT]:
             if not _iscoroutinefunction(coro):
                 raise TypeError('The autocomplete callback must be a coroutine function.')
 
@@ -1985,6 +1987,7 @@ class Group(Generic[InteractionT]):
         """
         return self._children.get(name)
 
+
     def command(
         self,
         *,
@@ -1993,7 +1996,10 @@ class Group(Generic[InteractionT]):
         nsfw: bool = False,
         auto_locale_strings: bool = True,
         extras: Dict[Any, Any] = MISSING,
-    ) -> Callable[[CommandCallback[GroupT, P, T, InteractionT]], Command[GroupT, P, T, InteractionT]]:
+    ) -> Callable[
+        [CommandCallback[GroupT, P, T, CallbackInteractionT]],
+        Command[GroupT, P, T, CallbackInteractionT],
+    ]:
         """A decorator that creates an application command from a regular function under this group.
 
         Parameters
@@ -2018,7 +2024,9 @@ class Group(Generic[InteractionT]):
             The library will not touch any values or keys within this dictionary.
         """
 
-        def decorator(func: CommandCallback[GroupT, P, T, InteractionT]) -> Command[GroupT, P, T, InteractionT]:
+        def decorator(
+            func: CommandCallback[GroupT, P, T, CallbackInteractionT],
+        ) -> Command[GroupT, P, T, CallbackInteractionT]:
             if not _iscoroutinefunction(func):
                 raise TypeError('command function must be a coroutine function')
 
@@ -2337,7 +2345,9 @@ def choices(**parameters: List[Choice[ChoiceT]]) -> Callable[[T], T]:
     return decorator
 
 
-def autocomplete(**parameters: AutocompleteCallback[GroupT, ChoiceT]) -> Callable[[T], T]:
+def autocomplete(
+    **parameters: AutocompleteCallback[GroupT, ChoiceT, CallbackInteractionT],
+) -> Callable[[T], T]:
     r"""Associates the given parameters with the given autocomplete callback.
 
     Autocomplete is only supported on types that have :class:`str`, :class:`int`, or :class:`float`
@@ -2457,9 +2467,7 @@ def guilds(*guild_ids: Union[Snowflake, int]) -> Callable[[T], T]:
 
     return decorator
 
-CheckInteractionT = TypeVar('CheckInteractionT', bound='Interaction[Client[Any]]')
-
-def check(predicate: Check[CheckInteractionT]) -> Callable[[T], T]:
+def check(predicate: Check[CallbackInteractionT]) -> Callable[[T], T]:
     r"""A decorator that adds a check to an application command.
 
     These checks should be predicates that take in a single parameter taking
