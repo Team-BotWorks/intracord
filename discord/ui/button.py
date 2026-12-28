@@ -29,7 +29,7 @@ from typing import Callable, Literal, Optional, TYPE_CHECKING, Tuple, TypeVar, U
 import os
 
 from ..interactions import InteractionT
-from .item import Item, ContainedItemCallbackType as ItemCallbackType, _ItemCallback
+from .item import ContainerType, Item, ContainedItemCallbackType as ItemCallbackType, _ItemCallback
 from ..enums import ButtonStyle, ComponentType
 from ..partial_emoji import PartialEmoji, _EmojiTag
 from ..components import Button as ButtonComponent
@@ -50,7 +50,7 @@ if TYPE_CHECKING:
     from ..types.components import ButtonComponent as ButtonComponentPayload
 
 S = TypeVar('S', bound='Union[BaseView, Container, ActionRow]', covariant=True)
-V = TypeVar('V', bound='BaseView', covariant=True)
+V = TypeVar('V', bound=ContainerType, covariant=True)
 
 
 class Button(Item[V]):

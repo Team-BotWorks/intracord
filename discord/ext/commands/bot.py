@@ -69,7 +69,7 @@ if TYPE_CHECKING:
     import importlib.machinery
 
     from discord.message import Message
-    from discord.interactions import Interaction, InteractionT
+    from discord.interactions import InteractionT
     from discord.abc import User, Snowflake
     from ._types import (
         _Bot,
@@ -1243,7 +1243,7 @@ class BotBase(GroupMixin[None], Generic[InteractionT]):
     @overload
     async def get_context(
         self,
-        origin: Union[Message, Interaction],
+        origin: Union[Message, InteractionT],
         /,
     ) -> Context[Self]:  # type: ignore
         ...
@@ -1251,7 +1251,7 @@ class BotBase(GroupMixin[None], Generic[InteractionT]):
     @overload
     async def get_context(
         self,
-        origin: Union[Message, Interaction],
+        origin: Union[Message, InteractionT],
         /,
         *,
         cls: Type[ContextT],
@@ -1259,7 +1259,7 @@ class BotBase(GroupMixin[None], Generic[InteractionT]):
 
     async def get_context(
         self,
-        origin: Union[Message, Interaction],
+        origin: Union[Message, InteractionT],
         /,
         *,
         cls: Type[ContextT] = MISSING,
